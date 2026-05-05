@@ -1,0 +1,4 @@
+# tarx settings
+backup_dir = "./backups"
+include_wal = true
+archive_prefix = "sqlite"
