@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
+# shellcheck source=../lib/config.sh
+source "$REPO_ROOT/lib/config.sh"
+# shellcheck source=../lib/tarx.sh
+source "$REPO_ROOT/lib/tarx.sh"
+
+usage() {
+  cat <<'EOF'
+tarx - tar helpers for SQLite backups
+
+Usage:
+  tarx [--config PATH] create ARCHIVE SOURCE
+  tarx [--config PATH] extract ARCHIVE DEST
+  tarx [--config PATH] list ARCHIVE
+  tarx [--config PATH] backup SOURCE
+
+Options:
+  --config PATH   TOML config file (default: config/tarx.toml)
+  -h, --help      Show this help
+EOF
+}
+
+main() {
+  local config_path=""
+  while (($# > 0)); do
+    case "$1" in
+      --config)
+        [[ $# -ge 2 ]] || { usage >&2; exit 2; }
+        config_path=$2
+        shift 2
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      --)
+        shift
+        break
+        ;;
+      -*)
+        printf 'tarx: unknown option: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+  load_config "$config_path"
+  local command="${1:-}"
+  if (($# > 0)); then
+    shift
+  fi
+  case "$command" in
+    create)
+      (($# == 2)) || { usage >&2; exit 2; }
+      create_archive "$1" "$2"
+      ;;
+    extract)
+      (($# == 2)) || { usage >&2; exit 2; }
+      extract_archive "$1" "$2"
+      ;;
+    list)
+      (($# == 1)) || { usage >&2; exit 2; }
+      list_archive "$1"
+      ;;
+    backup)
+      (($# == 1)) || { usage >&2; exit 2; }
+      backup_archive "$1"
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"
