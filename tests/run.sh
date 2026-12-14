@@ -50,6 +50,10 @@ printf 'sqlite data\n' > "$TMP/backup-source/app.db"
 backup_count=$(find "$TMP/backups" -name 'sqlite-*.tar' | wc -l | tr -d ' ')
 [[ "$backup_count" -eq 1 ]] || fail "backup command did not create one archive"
 
+if "$ROOT/bin/tarx" extract "$TMP/not-there.tar" "$TMP/restore-missing" >/dev/null 2>&1; then
+  fail "missing archive was accepted"
+fi
+
 if tar --version 2>/dev/null | grep -q 'GNU tar'; then
   tar -cf "$TMP/bad.tar" -P "$TMP/source/app.db"
   if "$ROOT/bin/tarx" extract "$TMP/bad.tar" "$TMP/restore-bad" >/dev/null 2>&1; then
